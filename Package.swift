@@ -3,7 +3,7 @@
 import Foundation
 import PackageDescription
 
-/// PoolKit comes from its repository , any 0.4 release from 0.4.0. POOL_KIT_PATH names a checkout to build against instead,
+/// PoolKit comes from its repository, at any 0.4 release from 0.4.0. POOL_KIT_PATH names a checkout to build against instead,
 /// for work on PoolKit and this package together.
 let poolKitPath = Context.environment["POOL_KIT_PATH"]
 let poolKit: Package.Dependency = poolKitPath.map { .package(path: $0) }

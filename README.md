@@ -35,7 +35,7 @@ The install downloads the model into a folder `pool` gives it; `--accept-license
 
 ## Build
 
-`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit) , any 0.4 release from the one `Package.swift` names. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
+`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit), at any 0.4 release from the one `Package.swift` names. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
 
 ```bash
 POOL_KIT_PATH=/path/to/pool-kit swift test
