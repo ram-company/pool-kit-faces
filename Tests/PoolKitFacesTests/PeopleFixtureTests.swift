@@ -129,7 +129,7 @@ import Testing
         // What a run cut before grouping leaves: every photo read for faces, and no groups.
         let store = try config.openIndex(config.model.signature, config.people, .writing)
         var read = [(rowID: Int64, faces: [FoundFace])]()
-        for row in try store.pendingFaces(PhotoQuery(), source: reader.source, revision: reader.revision, after: 0, limit: 100) {
+        for row in try store.pendingFaces(PhotoQuery(), source: reader.source, revision: reader.revision, after: nil, limit: 100) {
             let image = try #require(await config.photoLibrary?.jobImage(for: row.record, side: 1200))
             read.append((row.rowID, try await reader.faces(in: image)))
         }
