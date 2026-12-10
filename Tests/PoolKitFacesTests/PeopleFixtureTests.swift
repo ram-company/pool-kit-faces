@@ -95,6 +95,25 @@ import Testing
     }
 
     @Test(arguments: Grouping.allCases) @available(macOS 26, iOS 26, visionOS 26, *)
+    func facesTakenAwayFromAGroupNobodyNamedStayOutWhenFacesAreGroupedAgain(grouping: Grouping) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let index = try await readIndex(grouping)
+        var group = try #require(try await index.people().first)
+        var taken = [PersonFace]()
+        // The second face was among the group's other faces when the first was taken away.
+        for size in [7, 6] {
+            let face = try #require(try await index.faces(of: group).last)
+            try await index.reject(face, from: group)
+            taken.append(face)
+            group = try #require(try await index.people().first { $0.photoCount == size })
+        }
+        try await index.readFaces()
+        let after = try #require(try await index.people().first { $0.photoCount == 6 })
+        let left = try await index.faces(of: after)
+        #expect(taken.allSatisfy { !left.contains($0) })
+    }
+
+    @Test(arguments: Grouping.allCases) @available(macOS 26, iOS 26, visionOS 26, *)
     func anEditMadeFromPeopleReadBeforeAnotherEditIsRefused(grouping: Grouping) async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let index = try await readIndex(grouping)
