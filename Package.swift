@@ -3,11 +3,11 @@
 import Foundation
 import PackageDescription
 
-/// PoolKit comes from its repository, at any 0.5 release from 0.5.1, the first with faces taken out of a group. POOL_KIT_PATH names a checkout to build against instead,
+/// PoolKit comes from its repository, at any 0.5 release from 0.5.2, the first that asks a setup whether its model is installed. POOL_KIT_PATH names a checkout to build against instead,
 /// for work on PoolKit and this package together.
 let poolKitPath = Context.environment["POOL_KIT_PATH"]
 let poolKit: Package.Dependency = poolKitPath.map { .package(path: $0) }
-    ?? .package(url: "https://github.com/ram-company/pool-kit", .upToNextMinor(from: "0.5.1"))
+    ?? .package(url: "https://github.com/ram-company/pool-kit", .upToNextMinor(from: "0.5.2"))
 /// A path package is named for its folder.
 let poolKitPackage = poolKitPath.map { URL(fileURLWithPath: $0).lastPathComponent.lowercased() } ?? "pool-kit"
 
