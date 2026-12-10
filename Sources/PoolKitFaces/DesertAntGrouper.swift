@@ -7,7 +7,8 @@ public import PoolKit
 public struct DesertAntGrouper: FaceGrouper {
     public init() { }
 
-    public var signature: String { "desertant-facelibrary|\(FaceModel.sdkVersion)" }
+    /// "seeds 2": people are seeded from labels found together, not from a face's first label (PoolKit 0.5.1).
+    public var signature: String { "desertant-facelibrary|\(FaceModel.sdkVersion)|seeds 2" }
 
     public func groups(of faces: FacesToGroup, respecting said: FaceLabels) -> [[Int64]] {
         let seeds = Seeds(said)
@@ -40,8 +41,14 @@ public struct DesertAntGrouper: FaceGrouper {
             self.said = said
             let labels = Set(said.labels.values.flatMap(\.self)).union(said.people).union(said.different.flatMap(\.self)).sorted()
             var parent = Dictionary(uniqueKeysWithValues: labels.map { ($0, $0) })
-            // The person each set of joined labels is, so two people never end up as one.
+            // The person each set of joined labels is, and its labels, so two people, or two sides of a
+            // "different", never end up as one.
             var person = Dictionary(uniqueKeysWithValues: labels.filter(said.people.contains).map { ($0, $0) })
+            var members = Dictionary(uniqueKeysWithValues: labels.map { ($0, Set([$0])) })
+            func apart(_ one: String, _ other: String) -> Bool {
+                guard let left = members[one], let right = members[other] else { return false }
+                return left.contains { a in right.contains { said.different.contains([a, $0].sorted()) } }
+            }
             func root(_ label: String) -> String {
                 var label = label
                 while let up = parent[label], up != label { label = up }
@@ -53,9 +60,11 @@ public struct DesertAntGrouper: FaceGrouper {
                     let other = root(label)
                     guard other != first else { continue }
                     if let one = person[first], let two = person[other], one != two { continue }
+                    if apart(first, other) { continue }
                     let (keep, drop) = first < other ? (first, other) : (other, first)
                     parent[drop] = keep
                     person[keep] = person[keep] ?? person[drop]
+                    members[keep, default: []].formUnion(members[drop] ?? [])
                     first = keep
                 }
             }
@@ -72,9 +81,11 @@ public struct DesertAntGrouper: FaceGrouper {
             var rejected = Set<Int>()
             for pair in said.different {
                 for (mine, theirs) in [(pair[0], pair[1]), (pair[1], pair[0])] where labels.contains(mine) {
-                    if let other = number[theirs], other != own { rejected.insert(other) }
+                    if let other = number[theirs] { rejected.insert(other) }
                 }
             }
+            // A face said apart from its own person is no one's: it only rejects.
+            if let own, rejected.contains(own) { return (nil, rejected.subtracting([own])) }
             return (own, rejected)
         }
     }

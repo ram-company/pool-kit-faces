@@ -97,7 +97,7 @@ import Testing
     @Test(arguments: Grouping.allCases) @available(macOS 26, iOS 26, visionOS 26, *)
     func facesTakenAwayFromAGroupNobodyNamedStayOutWhenFacesAreGroupedAgain(grouping: Grouping) async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        // Thirty photos a person: more than the 24 exemplars a decision names, so the two decisions name different faces.
+        // Thirty photos a person: more than the 24 exemplars naming a person uses, so the faces that stay are more than a name's.
         let index = try await readIndex(grouping, perPerson: 30)
         var group = try #require(try await index.people().first)
         var taken = [PersonFace]()
