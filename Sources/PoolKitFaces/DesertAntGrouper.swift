@@ -27,29 +27,55 @@ public struct DesertAntGrouper: FaceGrouper {
         return groups.values.map { $0.sorted() }.sorted { $0[0] < $1[0] }
     }
 
-    /// What the person said, as the library's integer people: a person's label is a person, and each side
-    /// of "these are different" is one too, so the two sides never share a group.
+    /// What the person said, as the library's integer people. Labels found together on a face are one
+    /// person (a face on one side of two decisions joins them), so the faces a decision's side holds stay one
+    /// person however its exemplars differ from the next decision's; two people's labels are never joined.
+    /// The sides of a "different" reject each other. A face taken out of a group (`leaving`) is no person of its
+    /// own: it only rejects the faces that stay, so look-alikes are not drawn out of the group after it.
     struct Seeds {
         private var number = [String: Int]()
         private let said: FaceLabels
 
         init(_ said: FaceLabels) {
             self.said = said
-            let labels = Set(said.labels.values.flatMap(\.self)).union(said.people).union(said.different.flatMap(\.self))
-            for (index, label) in labels.sorted().enumerated() { number[label] = index + 1 }
+            let labels = Set(said.labels.values.flatMap(\.self)).union(said.people).union(said.different.flatMap(\.self)).sorted()
+            var parent = Dictionary(uniqueKeysWithValues: labels.map { ($0, $0) })
+            // The person each set of joined labels is, so two people never end up as one.
+            var person = Dictionary(uniqueKeysWithValues: labels.filter(said.people.contains).map { ($0, $0) })
+            func root(_ label: String) -> String {
+                var label = label
+                while let up = parent[label], up != label { label = up }
+                return label
+            }
+            for faceLabels in said.labels.values.map({ $0.subtracting(said.leaving).sorted() }).sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+                guard var first = faceLabels.first.map(root) else { continue }
+                for label in faceLabels.dropFirst() {
+                    let other = root(label)
+                    guard other != first else { continue }
+                    if let one = person[first], let two = person[other], one != two { continue }
+                    let (keep, drop) = first < other ? (first, other) : (other, first)
+                    parent[drop] = keep
+                    person[keep] = person[keep] ?? person[drop]
+                    first = keep
+                }
+            }
+            let roots = Set(labels.map(root)).sorted()
+            let index = Dictionary(uniqueKeysWithValues: roots.enumerated().map { ($0.element, $0.offset + 1) })
+            for label in labels { number[label] = index[root(label)] }
         }
 
         /// The person a face is said to be, and the people it is said not to be.
         func decisions(for face: Int64) -> (person: Int?, rejected: Set<Int>) {
             let labels = said.labels[face] ?? []
-            let person = labels.filter { said.people.contains($0) }.sorted().first ?? labels.sorted().first
+            let person = labels.filter { said.people.contains($0) }.sorted().first ?? labels.subtracting(said.leaving).sorted().first
+            let own = person.flatMap { number[$0] }
             var rejected = Set<Int>()
             for pair in said.different {
                 for (mine, theirs) in [(pair[0], pair[1]), (pair[1], pair[0])] where labels.contains(mine) {
-                    if let other = number[theirs] { rejected.insert(other) }
+                    if let other = number[theirs], other != own { rejected.insert(other) }
                 }
             }
-            return (person.flatMap { number[$0] }, rejected)
+            return (own, rejected)
         }
     }
 }

@@ -26,17 +26,17 @@ import Testing
     /// Sixteen photos, each with one face: the first eight of one person, the rest of another. Each image has
     /// its own width, which is how the reader tells them apart. `revision` stands for the face model's.
     @available(macOS 26, iOS 26, visionOS 26, *)
-    private func config(_ grouping: Grouping, revision: String = "1", people: InMemoryPeopleStore) throws -> PoolConfig {
+    private func config(_ grouping: Grouping, revision: String = "1", people: InMemoryPeopleStore, perPerson: Int = 8) throws -> PoolConfig {
         var config = PoolConfig.standard(directory: directory)
         var images = [String: CGImage](), vectors = [Int: [Float]](), faces = MadeUpFaces(seed: revision == "1" ? 7 : 8)
-        let records = try (0..<16).map { n in
+        let records = try (0..<(2 * perPerson)).map { n in
             let width = 16 + n
             let context = try #require(CGContext(
                 data: nil, width: width, height: 12, bitsPerComponent: 8, bytesPerRow: 0,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue,
             ))
             images["photo-\(n)"] = try #require(context.makeImage())
-            vectors[width] = faces.face(of: n < 8 ? 1 : 2)
+            vectors[width] = faces.face(of: n < perPerson ? 1 : 2)
             return PhotoRecord(
                 id: "photo-\(n)", source: "memory", contentSignature: "1", creationDate: Date(timeIntervalSince1970: Double(n)),
                 modificationDate: nil, location: nil, kind: .photo, isScreenshot: false, isFavorite: false, pixelWidth: width, pixelHeight: 12, duration: .zero,
@@ -71,8 +71,8 @@ import Testing
     }
 
     @available(macOS 26, iOS 26, visionOS 26, *)
-    private func readIndex(_ grouping: Grouping, people: InMemoryPeopleStore = InMemoryPeopleStore()) async throws -> PhotoIndex {
-        let index = PhotoIndex(config: try config(grouping, people: people))
+    private func readIndex(_ grouping: Grouping, people: InMemoryPeopleStore = InMemoryPeopleStore(), perPerson: Int = 8) async throws -> PhotoIndex {
+        let index = PhotoIndex(config: try config(grouping, people: people, perPerson: perPerson))
         try await index.index()
         try await index.readFaces()
         return index
@@ -97,18 +97,20 @@ import Testing
     @Test(arguments: Grouping.allCases) @available(macOS 26, iOS 26, visionOS 26, *)
     func facesTakenAwayFromAGroupNobodyNamedStayOutWhenFacesAreGroupedAgain(grouping: Grouping) async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let index = try await readIndex(grouping)
+        // Thirty photos a person: more than the 24 exemplars a decision names, so the two decisions name different faces.
+        let index = try await readIndex(grouping, perPerson: 30)
         var group = try #require(try await index.people().first)
         var taken = [PersonFace]()
         // The second face was among the group's other faces when the first was taken away.
-        for size in [7, 6] {
+        for size in [29, 28] {
             let face = try #require(try await index.faces(of: group).last)
             try await index.reject(face, from: group)
             taken.append(face)
             group = try #require(try await index.people().first { $0.photoCount == size })
         }
         try await index.readFaces()
-        let after = try #require(try await index.people().first { $0.photoCount == 6 })
+        #expect(try await index.people().filter { $0.photoCount >= 28 }.count == 2)
+        let after = try #require(try await index.people().first { $0.photoCount == 28 })
         let left = try await index.faces(of: after)
         #expect(taken.allSatisfy { !left.contains($0) })
     }
