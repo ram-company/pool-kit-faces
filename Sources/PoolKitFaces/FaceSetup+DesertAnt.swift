@@ -5,15 +5,14 @@ public import PoolKit
 extension FaceSetup {
     /// Desert Ant Labs' Face reads faces and its `FaceLibrary` groups them. The model lives in a
     /// `FaceModels/desertant` folder under `directory`; download it first with `downloadDesertAnt(into:progress:)`.
-    /// Reading throws `FaceModelError.unreadable` while it is not there: a read never downloads.
+    /// Reading throws `FaceModelError.unreadable` while it is not there: a read never downloads, and `index()` leaves the
+    /// faces owed until it is (`isInstalled`).
     public static func desertAnt(directory: URL) -> FaceSetup {
         // One reader for the setup: Face loads its model once, on the first photo it reads.
         let reader = DesertAntFaceReader(directory: desertAntFolder(in: directory))
-        return FaceSetup(source: DesertAntFaceReader.source) { () throws(FaceModelError) -> any FaceReading in
-            reader
-        } makeGrouper: { _ in
-            DesertAntGrouper()
-        }
+        return FaceSetup(
+            source: DesertAntFaceReader.source, makeReader: { () throws(FaceModelError) -> any FaceReading in reader },
+            makeGrouper: { _ in DesertAntGrouper() }, isInstalled: { isDesertAntDownloaded(in: directory) })
     }
 
     /// Downloads Desert Ant Labs' Face model, about 26 MB, into `directory`, reporting progress from 0 to 1.

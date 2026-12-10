@@ -1,3 +1,4 @@
+import Foundation
 import Face
 import PoolKit
 @testable import PoolKitFaces
@@ -13,5 +14,12 @@ import Testing
         #expect(face.quality == 0.8 && face.vector?.confidence == 0.8)
         #expect(face.vector?.source == "desertant-face" && face.vector?.revision == "v1.0.0|face-1")
         #expect(face.vector?.values == print.values)
+    }
+
+    @Test func aSetupWithoutTheModelSaysItIsNotInstalled() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(!FaceSetup.desertAnt(directory: directory).isInstalled())
     }
 }

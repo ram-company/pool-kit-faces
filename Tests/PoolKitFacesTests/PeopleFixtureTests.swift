@@ -143,8 +143,11 @@ import Testing
     func facesSavedByARunStoppedBeforeGroupingAreGroupedByTheNextRun(grouping: Grouping) async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let config = try config(grouping, people: InMemoryPeopleStore())
+        // A pass with faces would read and group them itself, so this one leaves them out.
+        var withoutFaces = config
+        withoutFaces.faces = nil
+        try await PhotoIndex(config: withoutFaces).index()
         let index = PhotoIndex(config: config)
-        try await index.index()
         let setup = try #require(config.faces)
         let reader = try setup.makeReader()
         // What a run cut before grouping leaves: every photo read for faces, and no groups.
