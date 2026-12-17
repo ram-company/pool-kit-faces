@@ -2,6 +2,12 @@
 
 Desert Ant Labs' [Face](https://github.com/Desert-Ant-Labs/desert-ant-core) behind PoolKit's face protocols: `Face` finds the faces and gives each a faceprint (`FaceReading`), and its `FaceLibrary` groups them into people (`FaceGrouper`). Names and corrections stay in PoolKit's record of people.
 
+Add it beside PoolKit, pinned as PoolKit is:
+
+```swift
+.package(url: "https://github.com/ram-company/pool-kit-faces", .upToNextMinor(from: "0.6.5"))
+```
+
 ```swift
 import PoolKit
 import PoolKitFaces
@@ -35,7 +41,7 @@ The install downloads the model into a folder `pool` gives it; `--accept-license
 
 ## Build
 
-`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit), at any 0.5 release from the one `Package.swift` names. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
+`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit), at any 0.6 release from the one `Package.swift` names, 0.6.5. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
 
 ```bash
 POOL_KIT_PATH=/path/to/pool-kit swift test
