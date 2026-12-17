@@ -5,7 +5,7 @@ Desert Ant Labs' [Face](https://github.com/Desert-Ant-Labs/desert-ant-core) behi
 Add it beside PoolKit, pinned as PoolKit is:
 
 ```swift
-.package(url: "https://github.com/ram-company/pool-kit-faces", .upToNextMinor(from: "0.6.5"))
+.package(url: "https://github.com/ram-company/pool-kit-faces", .upToNextMinor(from: "0.7.0"))
 ```
 
 ```swift
@@ -41,7 +41,7 @@ The install downloads the model into a folder `pool` gives it; `--accept-license
 
 ## Build
 
-`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit), at any 0.6 release from the one `Package.swift` names, 0.6.5. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
+`swift build` and `swift test` need nothing set: the package takes PoolKit from [ram-company/pool-kit](https://github.com/ram-company/pool-kit), at any 0.7 release from the one `Package.swift` names, 0.7.0. To build against a checkout of PoolKit instead, name its folder in `POOL_KIT_PATH`:
 
 ```bash
 POOL_KIT_PATH=/path/to/pool-kit swift test
