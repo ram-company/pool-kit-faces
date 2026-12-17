@@ -7,7 +7,7 @@ PoolKit ships no face model. This recipe connects Desert Ant Labs' Face, an on-d
 
 ## Add the package
 
-Add `PoolKitFaces` beside PoolKit. It depends on `desert-ant-core` (product `Face`, from 6.0.0), so your app resolves that package too.
+Add `PoolKitFaces` beside PoolKit, pinned as PoolKit is: `.package(url: "https://github.com/ram-company/pool-kit-faces", .upToNextMinor(from: "0.6.5"))`. It depends on `desert-ant-core` (product `Face`, from 6.0.0), so your app resolves that package too.
 
 ## Accept the model's licence
 
@@ -30,8 +30,7 @@ var config = PoolConfig.standard(directory: directory)
 config.faces = .desertAnt(directory: directory)
 let photos = PhotoIndex(config: config)
 
-try await photos.index()
-try await photos.readFaces()
+try await photos.index()   // reads and groups faces after it embeds
 let people = try await photos.people()
 try await photos.name(people[0], as: "Maya")
 
@@ -40,11 +39,11 @@ query.people = ["Maya"]
 let matches = try await photos.search(query)
 ```
 
-Everything on the [People](/people) page applies: the edits, `people.changed`, and searching by person.
+With `config.faces` set, `index()` reads and groups faces once its photos are embedded, and leaves them owed until the model is downloaded. `readFaces()` reads them without a pass, for an app that only wants people. Everything on the [People](/people) page applies: the edits, `people.changed`, and searching by person.
 
 ## What to know before you ship
 
 - **What the library sends, and when.** When Face loads its model, the first time `readFaces()` reads a photo in a process, the library asks Desert Ant Labs (`events.desertant.com`) for a licence, unless a licence it stored earlier still covers that model. The request carries an install id the library makes for this device, your app's id, the platform, and the model's and the SDK's versions; never a photo, a face or a faceprint. It runs in the background, retries later when the network fails, and never holds up a read. PoolKit itself sends nothing about faces. Put the library's request in your app's privacy label.
-- **A Core ML option Apple does not document.** On the M6 and the A20 Pro, the library compiles its model faster through a Core ML option Apple does not document. The adapter leaves it at the library's default, which is on. To use public interfaces only, set `DesertAnt.fasterNeuralEngineCompile = false` before the first `readFaces()`; the model then compiles again once, more slowly.
+- **A Core ML option Apple does not document.** On the M6 and the A20 Pro, the library compiles its model through a Core ML option Apple does not document, which may make that compile faster. The adapter leaves it at the library's default, which is on. To use public interfaces only, set `DesertAnt.fasterNeuralEngineCompile = false` before the first `readFaces()`; the model then compiles again once, more slowly.
 - **Background wakes.** PoolKit never reads faces in a background wake, so this model never loads there and sends nothing there. Call `readFaces()` while your app is open.
 - **A new model version.** Its vectors are kept under the model's revision. When the package moves to a new model, the next `readFaces()` reads every photo again, and the names the person gave hold.
