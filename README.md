@@ -9,15 +9,30 @@ Add it beside PoolKit, pinned as PoolKit is:
 ```
 
 ```swift
+import DesertAnt
 import PoolKit
 import PoolKitFaces
 
+// Production apps configure a Desert Ant API key at launch (platform.desertant.com).
+// Leave it out while building and testing locally.
+if let apiKey = Bundle.main.object(forInfoDictionaryKey: "DAL_API_KEY") as? String, !apiKey.isEmpty {
+    DesertAnt.configure(apiKey: apiKey)
+}
+
 var config = PoolConfig.standard(directory: directory)
 config.faces = .desertAnt(directory: directory)
+// Optional: keep `index()` from reading faces right away so you can call `readFaces()` separately.
+// config.indexOptions.readsFaces = false
 try await FaceSetup.downloadDesertAnt(into: directory)   // about 26 MB, once
 let photos = PhotoIndex(config: config)
 try await photos.readFaces()
 ```
+
+> **Debug builds are 10x+ slower.** Face reading and grouping run unoptimized Swift in Debug (`-Onone`), which makes face passes look much slower than they are. Measure face speed in a Release build (`-O`).
+
+### Production API key
+
+Face runs without an API key while you build and test locally. Before shipping to production, create a key at [platform.desertant.com](https://platform.desertant.com) and call `DesertAnt.configure(apiKey:)` at launch before the first `readFaces()` or `index()` (see Desert Ant's [SDK setup guide](https://github.com/Desert-Ant-Labs/desert-ant-core/blob/main/docs/setup.md) and [attribution guide](https://license.desertant.com/attribution)).
 
 To read faces with it in the `pool` command-line tool, build `pool-faces-desertant`, a program that speaks `pool`'s `pool-faces/1` protocol, and name it in `pool`'s settings file. The released `pool` runs it; no copy of `pool` is built with it.
 
